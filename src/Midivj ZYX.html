@@ -269,6 +269,8 @@ input[type=range].tr-sl{width:50px;height:3px;accent-color:var(--yellow);cursor:
 #vid-area.fs-clean #now-lbl,
 #vid-area.fs-clean #efx-lbl,
 #vid-area.fs-clean .ui-tab{display:none;}
+#vid-area.sin-aviso-fx #efx-lbl{display:none;}
+#avisofx-btn.apagado{color:var(--text3);border-style:dashed;}
 
 /* ── OCULTAR / MOSTRAR PANELES Y TRACKVIEWER ──
    Cada panel sale deslizándose por su borde (margen negativo animado) y el
@@ -740,6 +742,7 @@ input[type=range].tr-sl{width:50px;height:3px;accent-color:var(--yellow);cursor:
         </div>
       </div>
       <div id="cv-btns">
+        <button class="hbtn" style="font-size:9px;padding:3px 7px;" id="avisofx-btn" onclick="alternarAvisoFx()"></button>
         <button class="hbtn" style="font-size:9px;padding:3px 7px;" onclick="toggleFS()">⛶ FULL</button>
         <button class="hbtn" style="font-size:9px;padding:3px 7px;" id="play-btn" onclick="masterPlayPause()">⏸ PAUSE</button>
       </div>
@@ -4628,6 +4631,25 @@ function refreshEfxUI() {
   setSt('st-efx', actv.length?(actv[0]+(actv.length>1?' +'+(actv.length-1):'')):'—', actv.length?'act':'');
   renderEfxs();
 }
+/* Aviso de efectos encendidos (abajo a la derecha del video). Es sólo una
+   capa sobre la vista previa: no va a la salida ni a la grabación. Se puede
+   apagar con el botón ◉ AVISO FX; se recuerda en este navegador. */
+const AVISO_FX_KEY = 'midivj-aviso-fx';
+let avisoFx = true;
+try { avisoFx = localStorage.getItem(AVISO_FX_KEY) !== '0'; } catch(_) {}
+function aplicarAvisoFx() {
+  document.getElementById('vid-area').classList.toggle('sin-aviso-fx', !avisoFx);
+  const b = document.getElementById('avisofx-btn');
+  b.textContent = (avisoFx ? '◉' : '○') + ' AVISO FX';
+  b.classList.toggle('apagado', !avisoFx);
+  b.title = avisoFx ? 'Ocultar el aviso de los efectos encendidos' : 'Mostrar el aviso de los efectos encendidos';
+}
+function alternarAvisoFx(valor) {
+  avisoFx = valor === undefined ? !avisoFx : !!valor;
+  try { localStorage.setItem(AVISO_FX_KEY, avisoFx ? '1' : '0'); } catch(_) {}
+  aplicarAvisoFx();
+}
+aplicarAvisoFx();
 function setDefMode(m,el) {
   document.querySelectorAll('#def-mode .po').forEach(x=>x.classList.remove('on')); el.classList.add('on');
 }
