@@ -267,7 +267,27 @@ input[type=range].tr-sl{width:50px;height:3px;accent-color:var(--yellow);cursor:
 #vid-area.fs-clean #cv-btns,
 #vid-area.fs-clean #res-lbl,
 #vid-area.fs-clean #now-lbl,
-#vid-area.fs-clean #efx-lbl{display:none;}
+#vid-area.fs-clean #efx-lbl,
+#vid-area.fs-clean .ui-tab{display:none;}
+#vid-area.sin-aviso-fx #efx-lbl{display:none;}
+#avisofx-btn.apagado{color:var(--text3);border-style:dashed;}
+
+/* ── OCULTAR / MOSTRAR PANELES Y TRACKVIEWER ──
+   Cada panel sale deslizándose por su borde (margen negativo animado) y el
+   video crece al mismo ritmo; el trackviewer baja igual. El margen del
+   trackviewer lo pone uiAplicar() porque su alto cambia. */
+.pnl{transition:margin .32s cubic-bezier(.4,0,.2,1);}
+#pnl-izq.ui-oculto{margin-left:-228px;}
+#pnl-der.ui-oculto{margin-right:-228px;}
+#tl-dock{flex-shrink:0;display:flex;flex-direction:column;transition:margin-bottom .32s cubic-bezier(.4,0,.2,1);}
+#body.ui-sin-anim .pnl,#body.ui-sin-anim #tl-dock{transition:none;}
+.ui-tab{position:absolute;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(14,14,30,.72);border:1px solid var(--border2);color:var(--text2);font-size:13px;line-height:1;padding:0;cursor:pointer;opacity:.35;transition:opacity .15s,color .15s,border-color .15s,background .15s;}
+#vid-area:hover .ui-tab{opacity:.75;}
+.ui-tab:hover{opacity:1 !important;color:var(--accent);border-color:var(--accent);background:rgba(14,14,30,.92);}
+.ui-tab.cerrado{opacity:.85;color:var(--accent);}
+#ui-tab-izq{left:0;top:50%;width:16px;height:46px;margin-top:-23px;border-left:none;border-radius:0 4px 4px 0;}
+#ui-tab-der{right:0;top:50%;width:16px;height:46px;margin-top:-23px;border-right:none;border-radius:4px 0 0 4px;}
+#ui-tab-tl{bottom:0;left:50%;width:46px;height:16px;margin-left:-23px;border-bottom:none;border-radius:4px 4px 0 0;}
 #res-lbl{position:absolute;top:8px;left:8px;font-family:var(--mono);font-size:9px;color:var(--text2);background:rgba(0,0,0,.65);padding:2px 6px;pointer-events:none;}
 #now-lbl{position:absolute;bottom:8px;left:8px;font-family:var(--mono);font-size:9px;color:var(--accent);background:rgba(0,0,0,.72);padding:3px 8px;pointer-events:none;white-space:pre;line-height:1.6;opacity:0;transition:opacity .3s;}
 #efx-lbl{position:absolute;bottom:8px;right:8px;font-family:var(--mono);font-size:9px;color:var(--hot);background:rgba(0,0,0,.72);padding:3px 8px;pointer-events:none;text-align:right;opacity:0;transition:opacity .3s;}
@@ -688,7 +708,7 @@ input[type=range].tr-sl{width:50px;height:3px;accent-color:var(--yellow);cursor:
 <div id="body">
 
   <!-- LEFT: Tracks + Clips -->
-  <div class="pnl">
+  <div class="pnl" id="pnl-izq">
     <div id="track-tabs"></div>
     <div class="pnl-scroll" id="left-scroll">
       <div id="track-info"></div>
@@ -722,12 +742,19 @@ input[type=range].tr-sl{width:50px;height:3px;accent-color:var(--yellow);cursor:
         </div>
       </div>
       <div id="cv-btns">
+        <button class="hbtn" style="font-size:9px;padding:3px 7px;" id="avisofx-btn" onclick="alternarAvisoFx()"></button>
         <button class="hbtn" style="font-size:9px;padding:3px 7px;" onclick="toggleFS()">⛶ FULL</button>
         <button class="hbtn" style="font-size:9px;padding:3px 7px;" id="play-btn" onclick="masterPlayPause()">⏸ PAUSE</button>
       </div>
       <div id="now-lbl"></div>
       <div id="efx-lbl"></div>
+      <!-- Pestañas para ocultar/mostrar los paneles y el trackviewer -->
+      <button class="ui-tab" id="ui-tab-izq" onclick="uiAlternar('izq')"></button>
+      <button class="ui-tab" id="ui-tab-der" onclick="uiAlternar('der')"></button>
+      <button class="ui-tab" id="ui-tab-tl"  onclick="uiAlternar('tl')"></button>
     </div>
+
+    <div id="tl-dock">
 
     <!-- Manija para cambiar el alto del trackviewer -->
     <div id="tl-resize" title="Arrastra para cambiar el alto del trackviewer · Doble clic = alto automático (según las pistas)"><span></span></div>
@@ -760,10 +787,11 @@ input[type=range].tr-sl{width:50px;height:3px;accent-color:var(--yellow);cursor:
     </div>
     <!-- Timeline: una fila por pista con contenido + eje; scroll vertical en #tl-wrap -->
     <div id="tl-wrap"><canvas id="tl-canvas" height="130"></canvas></div>
+    </div><!-- /tl-dock -->
   </div>
 
   <!-- RIGHT: Effects -->
-  <div class="pnl right">
+  <div class="pnl right" id="pnl-der">
     <div class="pnl-hdr">
       <span class="pnl-title">EFECTOS</span>
       <button class="hbtn" style="font-size:8px;padding:2px 7px;margin-left:8px;" onclick="abrirPanelCC()" title="Sliders, palancas y pads del mando (o faders MIDI) → zoom, opacidad, posición, intensidad de efectos…">🎛 CONTROLES</button>
@@ -4603,6 +4631,25 @@ function refreshEfxUI() {
   setSt('st-efx', actv.length?(actv[0]+(actv.length>1?' +'+(actv.length-1):'')):'—', actv.length?'act':'');
   renderEfxs();
 }
+/* Aviso de efectos encendidos (abajo a la derecha del video). Es sólo una
+   capa sobre la vista previa: no va a la salida ni a la grabación. Se puede
+   apagar con el botón ◉ AVISO FX; se recuerda en este navegador. */
+const AVISO_FX_KEY = 'midivj-aviso-fx';
+let avisoFx = true;
+try { avisoFx = localStorage.getItem(AVISO_FX_KEY) !== '0'; } catch(_) {}
+function aplicarAvisoFx() {
+  document.getElementById('vid-area').classList.toggle('sin-aviso-fx', !avisoFx);
+  const b = document.getElementById('avisofx-btn');
+  b.textContent = (avisoFx ? '◉' : '○') + ' AVISO FX';
+  b.classList.toggle('apagado', !avisoFx);
+  b.title = avisoFx ? 'Ocultar el aviso de los efectos encendidos' : 'Mostrar el aviso de los efectos encendidos';
+}
+function alternarAvisoFx(valor) {
+  avisoFx = valor === undefined ? !avisoFx : !!valor;
+  try { localStorage.setItem(AVISO_FX_KEY, avisoFx ? '1' : '0'); } catch(_) {}
+  aplicarAvisoFx();
+}
+aplicarAvisoFx();
 function setDefMode(m,el) {
   document.querySelectorAll('#def-mode .po').forEach(x=>x.classList.remove('on')); el.classList.add('on');
 }
@@ -5756,6 +5803,47 @@ function tlFitHeight() {
   tlUpdateVZoomLbl();
   /* si la ventana se achica, el trackviewer no se come todo el video */
   window.addEventListener('resize', () => { if (TL.autoH) renderTL(); else if (tlWrap.offsetHeight > tlMaxViewH()) tlSetViewH(tlWrap.offsetHeight); });
+})();
+
+/* ── Ocultar / mostrar los paneles laterales y el trackviewer ──
+   Pestañas en los bordes del video (#ui-tab-*). Lo oculto sale por su borde
+   con una animación (CSS: margen negativo) y el video ocupa el lugar.
+   Se recuerda en este navegador. Lo oculto queda `inert` (sin foco ni clics). */
+const UI_KEY = 'midivj-ui-paneles';
+const UI = { izq: true, der: true, tl: true };
+const UI_TABS = {
+  izq: { si: '◂', no: '▸', txt: 'el panel de PISTAS y CLIPS' },
+  der: { si: '▸', no: '◂', txt: 'el panel de EFECTOS' },
+  tl:  { si: '▾', no: '▴', txt: 'el TRACKVIEWER' },
+};
+function uiAplicar(animar) {
+  const body = document.getElementById('body');
+  if (!animar) body.classList.add('ui-sin-anim');
+  const el = { izq: document.getElementById('pnl-izq'), der: document.getElementById('pnl-der'), tl: document.getElementById('tl-dock') };
+  for (const k of ['izq', 'der']) el[k].classList.toggle('ui-oculto', !UI[k]);
+  el.tl.style.marginBottom = UI.tl ? '0px' : (-el.tl.offsetHeight) + 'px';
+  for (const k in el) {
+    el[k].inert = !UI[k];
+    const b = document.getElementById('ui-tab-' + k), d = UI_TABS[k];
+    b.textContent = UI[k] ? d.si : d.no;
+    b.classList.toggle('cerrado', !UI[k]);
+    b.title = (UI[k] ? 'Ocultar ' : 'Mostrar ') + d.txt;
+  }
+  if (!animar) { void body.offsetWidth; body.classList.remove('ui-sin-anim'); }
+}
+function uiAlternar(k, valor) {
+  UI[k] = valor === undefined ? !UI[k] : !!valor;
+  uiAplicar(true);
+  try { localStorage.setItem(UI_KEY, JSON.stringify(UI)); } catch(_) {}
+}
+(() => {
+  try {
+    const g = JSON.parse(localStorage.getItem(UI_KEY) || 'null');
+    if (g) for (const k in UI) if (typeof g[k] === 'boolean') UI[k] = g[k];
+  } catch(_) {}
+  uiAplicar(false);
+  /* si el trackviewer cambia de alto estando oculto, que siga fuera de la vista */
+  new ResizeObserver(() => { if (!UI.tl) uiAplicar(false); }).observe(document.getElementById('tl-dock'));
 })();
 
 /* ═══════════════════════════════════════════════════════
